@@ -53,7 +53,7 @@ export function content(key,state,inside=false){
   case 'skills':
    text=me.skills.map(([title,a])=>'<h2>'+title+'</h2>'+chips(a)).join('')+'<h2>产品设计 · UniPlan 大学计</h2><p>我通过 150 份问卷了解同学管理校园通知的难点，用 KANO 模型梳理需求，再把五个模块做成交互原型。</p>'+link(me.web+'uniplan-report.pdf','查看设计报告');break;
   case 'projects':
-   text='<p class="sub">七段项目经历，展开可查看我的分工。</p>'+me.projects.map((x,i)=>'<details '+(!i?'open':'')+'><summary>'+x.title+'<small>'+x.badge+'</small></summary><p>'+x.intro+'</p><b>我负责的部分</b><ul>'+x.work.map(t=>'<li>'+t+'</li>').join('')+'</ul>'+chips(x.tags)+'</details>').join('');break;
+   text='<p class="sub">七段项目经历，展开可查看我的分工。</p>'+me.projects.map(x=>'<details><summary>'+x.title+'<small>'+x.badge+'</small></summary><p>'+x.intro+'</p><b>我负责的部分</b><ul>'+x.work.map(t=>'<li>'+t+'</li>').join('')+'</ul>'+chips(x.tags)+'</details>').join('');break;
   case 'contact':
    text='<p>我在寻找运营、产品和数据交叉领域的机会。如果你对岛上的项目感兴趣，欢迎写信给我。</p>'+item('邮箱',me.email)+'<div class="actions">'+link(me.github,'GitHub')+link(me.web,'个人主页')+link(me.web+'resume.pdf','完整简历')+'</div>'+go('mail','给闭涛写信','primary');break;
   case 'mail':
