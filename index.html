@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="从南岸码头出发，逛五座建筑，收集印章，走进闭涛的 3D 互动简历。">
+<meta name="theme-color" content="#95dce1">
+<title>星海旅岛 · 闭涛的简历小岛</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<main id="game">
+ <canvas id="world" tabindex="0" aria-label="星海旅岛，点击地面行走，拖动画面转向，按 E 互动"></canvas>
+ <div id="marks"></div>
+ <button id="brand" data-show="about" aria-label="星海旅岛 · 关于闭涛"><span data-icon="island"></span><span>星海旅岛<small>闭涛的简历小岛</small></span></button>
+ <nav id="tools" aria-label="岛屿选项">
+  <button id="time" data-show="time" aria-label="调整岛上时间"><span data-icon="sun"></span><b>11:00</b></button>
+  <button id="music" data-icon="quiet" title="播放音乐" aria-label="播放音乐"></button>
+  <button data-show="outfits" data-icon="outfits" title="换装" aria-label="换装"></button>
+  <button data-show="help" data-icon="help" title="玩法说明" aria-label="玩法说明"></button>
+ </nav>
+ <button id="mini" data-show="map" aria-label="打开全岛地图"><canvas id="radar" width="350" height="350"></canvas><span>全岛地图</span></button>
+ <button id="journal" data-show="journal"><span data-icon="journal"></span><span>集章手册<small id="score">0 / 5</small></span></button>
+ <nav id="dock" aria-label="简历速览"></nav>
+ <button id="act" hidden></button><div id="toast" role="status" hidden></div>
+ <div id="stick" aria-label="移动摇杆"><i></i></div><button id="jump" aria-label="跳跃" data-icon="jump"></button>
+</main>
+<div id="opening" hidden>
+ <div class="titlecard"><span data-icon="island"></span><strong>星海旅岛</strong><small>闭涛的简历小岛</small></div>
+ <button id="skip">跳过开场 ›</button>
+</div>
+<dialog id="sheet" aria-labelledby="heading">
+ <header><button aria-label="返回" id="back" hidden>‹</button><div id="sign"></div><div><small id="place"></small><h1 id="heading"></h1></div><button id="close" aria-label="关闭" autofocus>×</button></header>
+ <section id="body"></section>
+</dialog>
+<div id="splash"><b>星海旅岛</b><span>正在准备上岛的行李…</span></div>
+<script>window.addEventListener('error',e=>{const box=document.getElementById('splash');if(box&&!box.hidden)box.lastElementChild.textContent='加载失败，请用支持 WebGL 的新版 Chrome 或 Safari 打开。 '+(e.message||'')})</script>
+<script type="module" src="./main.js"></script>
+</body></html>
