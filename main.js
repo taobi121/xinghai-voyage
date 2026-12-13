@@ -10,12 +10,14 @@ import {$,content,button,diagram,paintMap,timeString} from './ui.js';
 const game=createScene($('world')),{player,host,camera,kit,view}=game,body=player.body,pos=body.position;
 const nav=navigatorFor(game.blocks),canvas=$('world'),sheet=$('sheet'),act=$('act'),keys=new Set(),pointers=new Map();
 const all=[...places,...activities],params=new URLSearchParams(location.search),savedKey='xinghai.voyage.1';
-let state={garden:[],stamps:[],books:[],quest:false,outfit:0,palette:styles[0].slice(1),acc:'straw',hour:11,auto:false};
+let state={garden:[],stamps:[],books:[],quest:false,outfit:0,palette:styles[0].slice(1),acc:'straw',hour:11,auto:false,local:false};
 try{
  const saved=JSON.parse(localStorage.getItem(savedKey));
  if(saved&&Array.isArray(saved.books)&&Array.isArray(saved.stamps)&&saved.palette?.length===4)Object.assign(state,saved);
 }catch{}
-if(params.has('hour')&&Number.isFinite(+params.get('hour')))state.hour=T.MathUtils.clamp(+params.get('hour'),0,23.75);
+const localHour=()=>{const now=new Date();return now.getHours()+now.getMinutes()/60};
+if(state.local)state.hour=localHour();
+if(params.has('hour')&&Number.isFinite(+params.get('hour')))Object.assign(state,{hour:T.MathUtils.clamp(+params.get('hour'),0,23.75),local:false,auto:false});
 const gardener=decorate(game.scene,state,nav);
 const save=()=>{try{localStorage.setItem(savedKey,JSON.stringify(state))}catch{}};
 let way=[],target=null,near=null,ride=null,elapsed=0,phase=0,speed=0,jumpV=0,joy=[0,0],stickId=null,t=0,clock=0,toastUntil=0;
@@ -27,10 +29,19 @@ const map=diagram(840),ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,
 const marker=new T.Mesh(new T.RingGeometry(.24,.327,28),new T.MeshBasicMaterial({color:0xfff4b3,side:T.DoubleSide}));marker.rotation.x=-PI/2;marker.visible=false;game.scene.add(marker);
 for(const tag of document.querySelectorAll('[data-icon]'))tag.innerHTML=icon(tag.dataset.icon);
 $('dock').innerHTML=places.map(p=>button(icon(p.id)+p.label,'data-show="'+p.id+'"','')).join('');
-function sync(){player.dress(state.palette,state.acc);$('score').textContent=state.stamps.length+' / 5';save()}
+function sync(){
+ player.dress(state.palette,state.acc);
+ $('score').textContent=state.stamps.length+' / 5';
+ for(const b of $('dock').children)b.classList.toggle('collected',state.stamps.includes(b.dataset.show));
+ save()
+}
 function daylight(){
+ const hour=state.hour,period=hour<6||hour>=19?'night':hour<8?'dawn':hour<17?'day':'dusk';
+ if(document.body.dataset.period!==period)document.body.dataset.period=period;
  game.light(state.hour);$('time').querySelector('b').textContent=timeString(state.hour);$('time').firstElementChild.innerHTML=icon(state.hour>=6&&state.hour<19?'sun':'moon');
- if($('readout'))$('readout').textContent=timeString(state.hour);
+ if(sheet.open&&$('readout')){
+  $('readout').textContent=timeString(hour);$('sign').innerHTML=icon(period==='night'?'moon':'sun')
+ }
  if($('hour'))$('hour').value=state.hour;
 }
 function toast(msg,ms=2300){$('toast').hidden=false;$('toast').textContent=msg;toastUntil=performance.now()+ms}
@@ -122,7 +133,7 @@ function use(){
  if(!near&&atDock()){go(byId.host);return}
  interact(near)
 }
-function time(h){state.hour=h;state.auto=false;daylight();save()}
+function time(h){state.hour=h;state.auto=state.local=false;daylight();save()}
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button');
  if(!btn)return;const d=btn.dataset;
@@ -140,7 +151,11 @@ document.addEventListener('click',e=>{
   if('acc'in d)state.acc=d.acc;else{state.outfit=+d.outfit;state.palette=styles[state.outfit].slice(1)}
   sync();renderSheet();const key='acc'in d?'acc':'outfit';sheet.querySelector('[data-'+key+'="'+d[key]+'"]')?.focus({preventScroll:true})
  }else if('hour'in d){time(+d.hour);renderSheet()}
- else if('auto'in d){state.auto=!state.auto;save();renderSheet()}
+ else if('local'in d||'auto'in d){
+  state.local='local'in d&&!state.local;state.auto='auto'in d&&!state.auto;
+  if(state.local)state.hour=localHour();
+  clock=0;save();renderSheet();daylight()
+ }
 });
 sheet.addEventListener('cancel',e=>{e.preventDefault();back()});
 sheet.addEventListener('click',e=>{
@@ -156,7 +171,7 @@ sheet.addEventListener('click',e=>{
  }
 });
 sheet.addEventListener('input',e=>{
- const n=e.target;if(n.id==='hour'){time(+n.value);sheet.querySelectorAll('[data-hour]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.hour===state.hour));const a=sheet.querySelector('[data-auto]');a.textContent='自动昼夜';a.setAttribute('aria-pressed','false')}
+ const n=e.target;if(n.id==='hour'){time(+n.value);sheet.querySelectorAll('[data-hour]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.hour===state.hour));const a=sheet.querySelector('[data-auto]');a.textContent='自动昼夜';a.setAttribute('aria-pressed','false');sheet.querySelector('[data-local]').setAttribute('aria-pressed','false')}
  if('color' in n.dataset){state.palette[+n.dataset.color]=parseInt(n.value.slice(1),16);state.outfit=-1;sync();sheet.querySelectorAll('[data-outfit]').forEach(b=>b.setAttribute('aria-pressed','false'))}
 });
 sheet.addEventListener('submit',e=>{
@@ -327,7 +342,8 @@ function frame(now){
   opening.style.opacity=Math.min(1,(1-u)*5);
   if(u===1)arrive()
  }else if(!sheet.open)move(dt);
- if(state.auto&&(clock+=dt)>.22){state.hour=(state.hour+clock*.088)%24;clock=0;daylight()}
+ if(state.local&&(clock+=dt)>1){clock=0;const h=localHour();if(h!==state.hour){state.hour=h;daylight()}}
+ else if(state.auto&&(clock+=dt)>.22){state.hour=(state.hour+clock*.088)%24;clock=0;daylight()}
  if(now>toastUntil)$('toast').hidden=true;
  game.wardrobe(sheet.dataset.key==='outfits'&&sheet.open);
  sparkle(dt);

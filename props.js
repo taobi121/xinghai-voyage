@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {group,puff,lathe,box,tube,hoop,beam,cut,grid,star,curve,bake,shadow,double,glass,tint,pi,tau,sin,cos,abs,mesh,texture,rnd,pick,V} from './geo.js';
-import {byId} from './layout.js';
+import {byId,lamps} from './layout.js';
 const gold=0xf3aa38,chalk=0xffedc7,oak=0xad5a2d,navy=0x275268,red=0xe44835,mint=0x278b85;
 export function fountain(scene,loops){
  const basin=group(scene);shadow(scene,0,0,2.85,2.62);
@@ -91,7 +91,7 @@ export function props(scene,loops){
  const frame=group(bike);
  for(const [a,k] of [[[0,.387,-.72],[0,.352,0]],[[0,.387,-.72],[0,.807,-.214]],[[0,.352,0],[0,.924,-.261]],[[0,.352,0],[0,.804,.565]],[[0,.387,.72],[0,1.135,.511]],[[0,.769,-.204],[0,.804,.565]]])beam(frame,red,a,k,.04);
  box(frame,navy,0,1.135,.511,.602,.067,.063);puff(frame,oak,0,.919,-.201,.173,.078,.202);bake(frame);
- for(const [x,z] of [[-3.24,4.07],[3.26,4.1],[-3.06,-4.62],[3.04,-4.63],[-1.87,25.55],[1.87,25.55],[-1.86,15.6],[1.86,15.6],[-9.64,6.78],[10.44,7.94]]){
+ for(const [x,z] of lamps){
   const post=group(g,x,0,z);
   lathe(post,navy,0,0,0,[[.23,0],[.22,.13],[.113,.29],[.072,.55],[.07,1.87],[.14,1.97],[.22,2.02]],10);
   tube(post,glass,0,2.31,0,.18,.53,.254,6);tube(post,navy,0,2.674,0,.368,.232,.083,6);

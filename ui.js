@@ -11,7 +11,7 @@ export const visit=(id,label,cls='primary')=>button(label||'步行前往'+byId[i
 const link=(url,label)=>'<a class="secondary" target="_blank" rel="noopener noreferrer" href="'+url+'">'+label+' ↗</a>';
 const item=(a,b)=>'<div class="line"><div><small>'+a+'</small>'+b+'</div></div>';
 const choice=(a,k,v,selected)=>button(a,'data-'+k+'="'+v+'" aria-pressed="'+selected+'"');
-export const timeString=t=>String(Math.floor(t)%24).padStart(2,'0')+':'+String(Math.floor(t%1*60)).padStart(2,'0');
+export const timeString=t=>String(Math.floor(t)%24).padStart(2,'0')+':'+String(Math.floor(t%1*60+1e-7)).padStart(2,'0');
 export function diagram(size){
  const cv=document.createElement('canvas');cv.width=cv.height=size;const c=cv.getContext('2d');drawAtlas(c,size,true);
  c.scale(size/mapSpan,size/mapSpan);c.translate(mapSpan/2,mapSpan/2);
@@ -59,7 +59,7 @@ export function content(key,state,inside=false){
   case 'mail':
    sign='contact';title='给闭涛写信';text='<form id="letter"><label>你的称呼<input name="sender" type="text" maxlength="32" required></label><label>想说的话<textarea name="note" rows="5" maxlength="600" required></textarea></label><p class="sub">将打开本机邮件应用，收件人为 '+me.email+'。是否发送由你决定。</p><button class="primary">打开邮件草稿</button></form>';break;
   case 'journal':
-   title='集章手册';text='<h2>岛屿印章　'+done+' / 5</h2><p class="sub">'+(done===5?'集齐了！星海纪念章已点亮。':'走到建筑门前阅读简历，就能盖上这站的印章。')+'</p>'+places.map(p=>row(p,state.stamps.includes(p.id)?'已集章':'去集章')).join('')+
+   title='集章手册';text='<h2>岛屿印章　'+done+' / 5</h2><div class="stamps" role="group" aria-label="点印章前往对应建筑">'+places.map(p=>button(icon(p.id),'data-go="'+p.id+'" aria-label="前往'+p.name+(state.stamps.includes(p.id)?'，已集章':'，待集章')+'"',state.stamps.includes(p.id)?'inked':'')).join('')+'</div><p class="sub">'+(done===5?'集齐了！星海纪念章已点亮。':'点上方图标前往建筑，走到门前阅读简历即可盖章。')+'</p>'+places.map(p=>row(p,state.stamps.includes(p.id)?'已集章':'去集章')).join('')+
     '<h2>岛主的两本课本　'+found+' / 2</h2>'+(state.quest?Object.entries(books).map(([k,v])=>state.books.includes(k)?go(k+'Book','翻阅《'+v.title+'》','line'):visit(k,v.hint+'  ›','line')).join(''):row(byId.host,'找他聊聊'))+(found===2?go('host','和岛主分享好消息','primary'):'');break;
   case 'host':
    sign='island';title='岛主 · 闭涛';where='星愿广场';
@@ -72,7 +72,10 @@ export function content(key,state,inside=false){
   case 'map':
    sign='map';title='全岛地图';text='<div class="row"><span class="sub">点地点出发，箭头表示朝向。</span>'+go('edit','布置小岛')+'</div><canvas id="atlas" width="840" height="840" aria-label="点选目的地"></canvas>'+places.concat(activities).map(p=>row(p)).join('');break;
   case 'time':
-   title='岛上时间';sign='sun';text='<div class="row"><b id="readout">'+timeString(state.hour)+'</b>'+choice(state.auto?'暂停时间':'自动昼夜','auto',1,state.auto)+'</div><input aria-label="岛上小时" id="hour" type="range" min="0" max="23.75" step=".25" value="'+state.hour+'"><div class="actions">'+['晨光','晴昼','落日','星夜'].map((s,i)=>choice(s,'hour',[6.5,11,18,22][i],state.hour===[6.5,11,18,22][i])).join('')+'</div>';break;
+   title='岛上时间';sign=state.hour>=6&&state.hour<19?'sun':'moon';
+   text='<div class="timeFace"><b id="readout">'+timeString(state.hour)+'</b><input aria-label="岛上小时" id="hour" type="range" min="0" max="23.75" step=".25" value="'+state.hour+'"></div>'+
+    '<div class="presets">'+['晨光','晴昼','落日','星夜'].map((s,i)=>choice(s,'hour',[6.5,11,18,22][i],!state.local&&!state.auto&&state.hour===[6.5,11,18,22][i])).join('')+'</div>'+
+    '<div class="actions">'+choice('跟随本地时间','local',1,state.local)+choice(state.auto?'暂停时间':'自动昼夜','auto',1,state.auto)+'</div>';break;
   case 'outfits':
    title='旅行衣橱';text='<div class="actions">'+styles.map(([s,c],i)=>choice('<i style="background:#'+c.toString(16).padStart(6,'0')+'"></i>'+s,'outfit',i,state.outfit===i)).join('')+'</div><h2>配饰</h2><div class="actions">'+Object.entries({straw:'草帽',beret:'贝雷帽',glasses:'圆眼镜',flower:'花朵',none:'摘下'}).map(([k,v])=>choice(v,'acc',k,state.acc===k)).join('')+'</div><h2>自选颜色</h2><div class="colors">'+['上衣','短裤','鞋子','领巾'].map((s,i)=>'<label>'+s+'<input type="color" data-color="'+i+'" value="#'+state.palette[i].toString(16).padStart(6,'0')+'"></label>').join('')+'</div>';break;
   case 'photo':

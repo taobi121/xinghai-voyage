@@ -90,4 +90,33 @@ textarea,input[type=text]{background:white;border:1px solid #decca2;display:bloc
 body:has(dialog[open][data-key=outfits]) #game>:not(#world){visibility:hidden}
 #sheet[data-key=edit] .choice{padding:6px 11px}
 #sheet[data-key=edit] #editHint{min-height:39px}
+/* Island stationery and tactile controls, shared by the map and wardrobe. */
+body{--paper:#ffefbd;--edge:#175d55;--sky:#b6e8ef}
+body[data-period=dawn]{--paper:#ffe3c2;--sky:#ffdcae}
+body[data-period=dusk]{--paper:#ffddc6;--sky:#f2b69c;--aqua:#a04f3c;--edge:#703e34}
+body[data-period=night]{--paper:#dce6fc;--sky:#344979;--aqua:#416198;--edge:#273f6c}
+body[data-period=night] .timeFace{background:radial-gradient(#fff9cf99 1px,transparent 2px) 0 0/33px 30px,linear-gradient(#243d6a,#4a6591);color:#fff7db}
+body[data-period=night] .timeFace input{accent-color:#ffe094}
+#sheet header{background:radial-gradient(#fff8 1.5px,transparent 2px) 0 0/14px 14px,var(--paper);border-bottom:2px dashed #91714b33}
+#sheet header button{box-shadow:0 3px #65463424}
+#sheet #sign{transform:rotate(-7deg)}
+.primary,.choice,.secondary,#act{box-shadow:inset 0 2px #ffffff5c,0 3px #d8bd8b;transition:transform .14s,box-shadow .14s,background .18s}
+.primary,.choice[aria-pressed=true]{box-shadow:inset 0 2px #ffffff42,0 3px var(--edge)}
+#act{box-shadow:0 4px #bb7c38,0 7px 14px #54331835;min-height:44px}
+@media(hover:hover){#dock button:hover,button.line:hover{background:#f5e4af75}.choice:hover,.secondary:hover,.primary:hover,#act:hover{transform:translateY(-2px)}}
+#sheet .choice:active,#sheet .primary:active,#sheet .secondary:active,#act:active{transform:translateY(2px);box-shadow:inset 0 2px #5c412629;scale:1}
+.stamps{display:flex;justify-content:space-around;margin:8px 0 12px;gap:5px}
+.stamps button{display:block;width:18%;max-width:60px;aspect-ratio:1;border:2px dashed #bfa886;border-radius:50%;padding:6px}
+.stamps button:not(.inked) svg{filter:grayscale(1);opacity:.4}
+.stamps .inked{background:#fff0ac;border:3px double var(--aqua);transform:rotate(-8deg)}
+#dock button.collected:after{content:'✓';font:bold 11px/16px system-ui;position:absolute;right:9%;top:1px;background:var(--aqua);width:16px;height:16px;border-radius:50%;color:white;box-shadow:0 0 0 2px #fff7df}
+#toast{border:2px solid #fffbeb9e;animation:open .18s ease-out}
+.stamps button{min-width:40px}
+#sheet .stamps button:active{transform:scale(.93)}
+#sheet .actions .choice[aria-pressed=true],#sheet .presets .choice[aria-pressed=true]{transition:transform .14s}
+.timeFace{padding:15px 18px 8px;text-align:center;border-radius:22px;background:linear-gradient(var(--sky),var(--paper))}
+.timeFace b{font-size:34px;font-variant-numeric:tabular-nums;line-height:1.25;letter-spacing:.05em}
+#sheet[data-key=time] .actions,.presets{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.presets{grid-template-columns:repeat(4,1fr);margin-top:14px}
+#sheet[data-key=time] .choice{padding:9px 2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

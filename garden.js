@@ -1,6 +1,6 @@
 import {group,box,puff,tube,star,bake,cut,shadow,pi} from './geo.js';
-import {flower,roadLines} from './world.js';
-import {places,activities,coast} from './layout.js';
+import {flower,clearGround} from './world.js';
+import {places,activities} from './layout.js';
 export const decor={daisy:['雏菊','#fff5dd'],poppy:['虞美人','#ff6845'],sign:['星星路标','#fbc24c'],mushroom:['蘑菇','#9e6049']};
 export function decorate(scene,state,nav){
  const models={};let items=[];
@@ -25,10 +25,22 @@ export function decorate(scene,state,nav){
    const model=models[key].clone();model.position.set(x,0,z);items.push(model);scene.add(model)
   }
  }
+ const fits=(x,z)=>clearGround(x,z,.72)&&nav.valid(x,z,.65)&&
+  ![...places,...activities].some(p=>Math.hypot(x-p.door[0],z-p.door[1])<1.23);
+ // Keep old decorations when the landscaping moves. Prefer the closest open grass.
+ for(const item of state.garden){
+  const [,x,z]=item;
+  if(fits(x,z))continue;
+  search:for(let ring=1;ring<=18;ring++)for(let j=0;j<ring*8;j++){
+   const a=j*pi/(4*ring),u=x+Math.cos(a)*ring*.3,v=z+Math.sin(a)*ring*.3;
+   if(fits(u,v)&&state.garden.every(o=>o===item||Math.hypot(u-o[1],v-o[2])>=1.05)){
+    item[1]=u;item[2]=v;break search
+   }
+  }
+ }
  function place(k,x,z){
   if(state.garden.length>=36)return '已放满 36 处装饰，可先撤销。';
-  if(!nav.valid(x,z,.45)||Math.hypot(x,z)<5.45||Math.hypot(x,z)>coast(Math.atan2(z,x))-1||roadLines.some(path=>path.some(p=>(x-p.x)**2+(z-p.z)**2<1.86))||
-   [...places,...activities].some(p=>Math.hypot(x-p.door[0],z-p.door[1])<1.23)||
+  if(!fits(x,z)||
    state.garden.some(([,a,b])=>Math.hypot(x-a,z-b)<1.05))return '这里要留给道路和设施，请点空旷的草地。';
   state.garden.push([k,x,z]);update();return '已放置'+decor[k][0]+'，共 '+state.garden.length+' / 36 处。'
  }

@@ -1,8 +1,23 @@
 import * as T from 'three';
 import {group,puff,lathe,box,tube,hoop,beam,cut,grid,star,curve,bake,shadow,double,glass,tint,pi,tau,sin,cos,abs,mesh,texture,rnd,pick,V} from './geo.js';
-import {roads,coast,places,trees,pond,mapSpan,dockZ,campSite} from './layout.js';
+import {roads,lamps,coast,places,activities,trees,pond,mapSpan,dockZ,campSite} from './layout.js';
 const leafGreen=0x498d44,bark=0x995834;
-export const roadLines=roads.map(route=>new T.CatmullRomCurve3(route.map(([x,z])=>V(x,0,z))).getPoints(48));
+const pathWidth=2.13;
+export const roadLines=roads.map(route=>new T.CatmullRomCurve3(route.map(([x,z])=>V(x,0,z))).getPoints(Math.max(48,route.length*12)));
+// Exact distance to the same round-ended line segments painted on the ground.
+const segments=roadLines.flatMap(line=>line.slice(1).map((p,i)=>{
+ const {x,z}=line[i],dx=p.x-x,dz=p.z-z;
+ return {x,z,dx,dz,len2:dx*dx+dz*dz||1}
+}));
+export function clearGround(x,z,r){
+ if(x*x+z*z<(5.2+r)**2||Math.hypot(x,z)>coast(Math.atan2(z,x))-.16-r)return false;
+ if(((x-pond[0])/(pond[2]+r+.38))**2+((z-pond[1])/(pond[3]+r+.38))**2<1)return false;
+ const limit=(pathWidth/2+r+.06)**2;
+ return !segments.some(s=>{
+  const a=x-s.x,b=z-s.z,u=Math.max(0,Math.min(1,(a*s.dx+b*s.dz)/s.len2));
+  return (a-u*s.dx)**2+(b-u*s.dz)**2<limit
+ })
+}
 export function drawAtlas(ctx,size,small=false){
  const c=ctx,sc=size/mapSpan;c.save();c.translate(size/2,size/2);c.scale(sc,sc);
  const disc=(x,z,r,color)=>{c.beginPath();c.arc(x,z,r,0,tau);c.fillStyle=color;c.fill()};
@@ -21,7 +36,7 @@ export function drawAtlas(ctx,size,small=false){
   }
  }
  c.lineJoin=c.lineCap='round';
- for(const [w,color] of [[2.13,'#8dbf58'],[2.01,'#efc071'],[1.88,'#ffda91']]){
+ for(const [w,color] of [[pathWidth,'#8dbf58'],[2.01,'#efc071'],[1.88,'#ffda91']]){
   c.strokeStyle=color;c.lineWidth=w;for(const pts of roadLines){c.beginPath();for(let p of pts)c.lineTo(p.x,p.z);c.stroke()}
  }
  if(!small){
@@ -157,21 +172,31 @@ export function gardens(scene,blocks,occluders){
   }
  }
  const garden=group(scene);
- for(const v of [[-9.7,.8,3,.13],[9.8,.17,3,-.22],[-6.7,9.45,3,.25],[7.3,8.6,3,-.16],[-4.5,-7.9,2.5,0],[3.6,-7.32,2.5,0],[-3.65,24.46,3,-.23],[3.6,24.66,2.5,.2]])fence(garden,...v);
- for(const [cx,cz,n] of [[-8.97,1.56,15],[9.7,1.1,14],[-6.8,5,9],[-4.06,4.5,7],[4.91,4.6,8],[6.4,8.13,17],[-4.36,8.35,15],[3.55,-6.31,14],[-3.6,-6.7,16],[-7.7,12.3,11],[-3,25.2,11],[4,25.3,10],[13,9.45,12],[-15.1,-4.3,12],[13.1,-2.5,12],[1.97,12.68,7],[-5.55,-1.1,9],[5.45,-1.3,8],[-2.52,6.33,8],[2.5,8.58,10]]){
+ for(const v of [[-10.75,-.68,2.5,.25],[10.82,-2.19,1.5,0],[-6.88,10.16,3,.25],[7.3,8.6,3,-.16],[-7.05,-6.83,2,.12],[6.72,-7.8,2,-.24],[-3.65,24.46,3,-.23],[3.6,24.66,2.5,.2]])fence(garden,...v);
+ for(const [x,z] of lamps)blocks.push({x,z,r:.34});
+ const keepClear=[...blocks,...activities,campSite];
+ const room=(x,z,r)=>clearGround(x,z,r)&&!keepClear.some(p=>(x-p.x)**2+(z-p.z)**2<(p.r+r)**2);
+ // Small flower beds in the grass along the fences and beyond the plaza.
+ for(const [cx,cz,n] of [[-10.4,.08,12],[11.3,-1.54,12],[-7.35,5.83,9],[5.75,3.48,11],[6.73,9.42,13],[-5.62,10.9,13],[6.24,-7,11],[-6.53,-7.47,12],[-8.84,12.4,9],[-3.6,25.25,13],[3.8,25.52,12],[14.16,9.35,12],[-14.4,-4.5,10],[17.26,-2.77,10],[-17.15,6.86,12],[13.43,17,8],[4.18,16.34,9],[-3.78,16.62,8],[-3.2,-12.52,10],[2.28,-12.58,10]]){
   const shade=pick([0xff6641,0xff6761,0xffb229,0xed83a2,0xaa87fa]);
-  for(let j=0;j<Math.round(n*.67);j++)flower(garden,cx+sin(j*2.4)*sqrtN(j)*.37,cz+cos(j*2.4)*sqrtN(j)*.242,pick([0xfffbde,0xffcf28,shade,shade]),.58+rnd()*.57)
+  for(let j=0;j<Math.round(n*.7);j++){
+   const x=cx+sin(j*2.4)*sqrtN(j)*.37,z=cz+cos(j*2.4)*sqrtN(j)*.242,s=.62+rnd()*.46;
+   if(room(x,z,.3*s))flower(garden,x,z,pick([0xfffbde,0xffcf28,shade,shade]),s)
+  }
  }
- for(const [x,z] of [[-7.81,1.08],[7.5,.42],[-7.41,4.25],[4.26,18.3],[4.17,-6.95],[-4.97,-6.57],[12.7,9.7],[-9.4,12.41],[-3,23.7],[4,23.74],[-12.7,5.63]]){
+ for(const [x,z] of [[-12.12,-1.33],[12.5,-3.54],[-8,3.34],[4.26,18.3],[7,-8.64],[-6.35,-9.11],[15.7,9],[-9.4,12.41],[-3.65,23.65],[3.45,23.74],[-13.25,5.63]]){
+  let planted=false;
   for(let i=-2;i<=2;i++){
    const a=x+i*.48,b=z+rnd()*.42,h=.31+rnd()*.32;
+   if(!room(a,b,.59))continue;
+   planted=true;
    puff(garden,i%2?0x52a539:0x79ba3c,a,h*.65,b,.54,h,.53,9);
    for(let j=0;j<7;j++)leaf(garden,pick([0x86c739,0x6ab837,0x448d35]),a,h*1.51,b,.174,.54,j*.911,.3+rnd()*.44)
-  }shadow(scene,x,z,1.81,.9)
+  }if(planted)shadow(scene,x,z,1.5,.8)
  }
  for(let i=0;i<730;i++){
   const x=rnd()*56-28,z=rnd()*56-28;
-  if(Math.hypot(x,z)>coast(Math.atan2(z,x))-.2||Math.hypot(x,z)<5.35||roadLines.some(pts=>pts.some(p=>(p.x-x)**2+(p.z-z)**2<1.24)))continue;
+  if(!room(x,z,.18))continue;
   for(let k=-1;k<2;k++)beam(garden,k?0x71b84b:0xbadd52,[x,.005,z],[x+k*.116,.104+rnd()*.17,z+.035],.044,.004,4)
  }
  // Orchard reading camp, tucked behind the observatory.

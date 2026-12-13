@@ -31,7 +31,7 @@ export function traveler(scene,npc=false){
  // Soft cheeks, a tapered chin and hand-shaped fringe, facing local +Z.
  const face=lathe(head,skin,0,0,0,[[0,-.524],[.233,-.496],[.402,-.425],[.534,-.294],[.607,-.146],[.62,.03],[.592,.213],[.5,.379],[.3,.499],[0,.57]],36);
  face.scale.z=.918;
- puff(head,hair,0,.131,-.111,.66,.584,.575,24);
+
  for(const s of [-1,1]){
   puff(head,skin,.603*s,-.112,-.03,.131,.15,.089,14);
   puff(head,0xef9169,.646*s,-.111,.051,.055,.074,.028);
@@ -45,27 +45,41 @@ export function traveler(scene,npc=false){
  }
  puff(head,0xf68854,0,-.176,.556,.063,.047,.043,14);
  curve(head,0x8f3b2b,[[-.112,-.261,.51],[-.064,-.298,.5],[.006,-.309,.5],[.093,-.277,.504]],.015,9);
- const fringe=group(head);
- for(let j=-3;j<=3;j++){
-  const a=j*.275,l=.36+.075*cos(j*1.86+.2);
-  const lock=group(fringe,.529*sin(a),.418,.473*cos(a),a);
-  grid(lock,double(j%2?hair:0x63342a),10,10,(u,v)=>{
-   const r=(1-v)**.61;return [.202*sin(u*tau)*r+(npc?-.09:.088)*v,.12-v*l,.138*cos(u*tau)*r+.117*v]
-  })
- }
+ // One continuous cap, with a swept fringe that curls back into the forehead.
+ const crown=group(head,0,.09,-.043);
+ grid(crown,double(hair),96,22,(u,v)=>{
+  const a=(u-.5)*tau,side=cos(a),front=T.MathUtils.smoothstep(side,.33,.82);
+  const sweep=npc?.193+.055*sin(3*a+.36):.17+.038*sin(3*a-.3);
+  const edge=sweep-.032*(1-cos(12*a+.82*sin(a*3)));
+  const hem=T.MathUtils.lerp(-.32+.28*side,edge,front);
+  const p=Math.acos(hem/.625)*Math.min(1,v*1.1);
+  const fold=Math.max(0,v*11-10);
+  const r=sin(p)*(1-.18*fold*fold);
+  const bend=a+(npc?.19:-.13)*(1-v)*front;
+  return [.676*r*sin(bend),.625*cos(p)+.037*fold*fold-.039*fold,.653*r*cos(bend)]
+ });
  const straw=props.straw=group(head,0,.413,-.06);straw.rotation.x=-.09;
  lathe(straw,0xffcb66,0,0,0,[[.001,.005],[.59,-.018],[.848,-.074],[.883,-.025],[.864,.02],[.604,.095],[.556,.354],[.507,.406],[.398,.433],[0,.44]],42);
  for(let i=0;i<5;i++)hoop(straw,0xe8a040,0,.009+i*.016,0,.846-.051*i,.009,true,40);
  tube(straw,npc?0x805031:0x245879,0,.157,0,.61,.136,.593,40);
  const badge=group(straw,.349,.163,.506,.57);star(badge,0xffd541,0,0,0,.122,.043);bake(straw);
- const beret=props.beret=group(head,0,.416,0);
- puff(beret,trim,.03,.077,0,.683,.301,.639,24).rotation.z=.12;puff(beret,trim,.005,.384,0,.069,.087,.069);
+ const beret=props.beret=group(head,0,.357,-.043);
+ // Keep the band level and tilt only the top of the beret.
+ const cloth=lathe(beret,trim,0,0,0,[[.49,.023],[.628,-.004],[.663,.018],[.668,.092],[.741,.154],[.765,.226],[.739,.309],[.634,.388],[.465,.446],[.242,.479],[0,.488]],56).geometry;
+ const pos=cloth.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const y=pos.getY(i),w=T.MathUtils.smoothstep(y,.10,.47);
+  pos.setX(i,pos.getX(i)-.095*w);pos.setY(i,y-.086*pos.getX(i)*w)
+ }
+ cloth.computeVertexNormals();
+ hoop(beret,trim,0,.064,0,.661,.016,true,48);
+ puff(beret,trim,-.10,.508,0,.065,.069,.065,18);
  const specs=props.glasses=group(head,0,-.073,.593);
  for(const s of [-1,1])hoop(specs,0x392930,s*.229,0,-.014,.19,.024,false).rotation.y=s*.24;
  box(specs,0x392930,0,.017,.024,.109,.03,.043);bake(specs);
  const bloom=props.flower=group(head,.435,.266,.431,.84);
  for(let i=0;i<6;i++)puff(bloom,cream,.111*sin(i*pi/3),.111*cos(i*pi/3),0,.083);puff(bloom,0xffb121,0,0,.052,.092);
- function dress(colors,id){[shirt,shorts,boot,trim].forEach((m,i)=>m.color.set(colors[i]));for(const k in props)props[k].visible=k===id}
+ function dress(colors,id){crown.scale.y=id==='straw'?.9:1;[shirt,shorts,boot,trim].forEach((m,i)=>m.color.set(colors[i]));for(const k in props)props[k].visible=k===id}
  dress(npc?[0x757688,0x52453f,0xab5523,0xf1b72f]:styles[0].slice(1),npc?'glasses':'straw');
  if(npc)body.scale.setScalar(.94);
  function pose(t,phase,stride,sit){
